@@ -17,6 +17,7 @@ export interface FloraHandles {
   pondBedMesh: THREE.Mesh;
   applySeason: (season: SeasonMode) => void;
   applyGrowth: (growth: number) => void;
+  applyOverrides: (opts: { foliageTint?: number; flowerTint?: number; mushroomCap?: number; mushroomGlow?: number; rockTint?: number; waterfallColor?: number }) => void;
   updatePlacedItems: (items: PlacedItem[]) => void;
   dispose: () => void;
 }
@@ -992,6 +993,44 @@ export function buildTerrariumFlora(
     }
   }
 
+  function applyOverrides(opts: {
+    foliageTint?: number;
+    flowerTint?: number;
+    mushroomCap?: number;
+    mushroomGlow?: number;
+    rockTint?: number;
+    waterfallColor?: number;
+  }) {
+    if (opts.foliageTint !== undefined) {
+      const fCol = new THREE.Color(opts.foliageTint);
+      for (let i = 0; i < leafBaseColors.length; i++) {
+        tmpColor.copy(leafBaseColors[i]).lerp(fCol, 0.72);
+        leafInst.setColorAt(i, tmpColor);
+      }
+      if (leafInst.instanceColor) leafInst.instanceColor.needsUpdate = true;
+      for (const fm of fernMaterials) {
+        fm.mat.color.copy(fm.base).lerp(fCol, 0.72);
+      }
+      vineLeafMat.color.copy(fCol);
+    }
+    if (opts.flowerTint !== undefined) {
+      petalMat.color.setHex(opts.flowerTint);
+    }
+    if (opts.mushroomCap !== undefined) {
+      mushCapMat.color.setHex(opts.mushroomCap);
+    }
+    if (opts.mushroomGlow !== undefined) {
+      mushroomGlowMat.color.setHex(opts.mushroomGlow);
+      mushroomGlowMat.emissive.setHex(opts.mushroomGlow);
+    }
+    if (opts.rockTint !== undefined) {
+      rockMat.color.setHex(opts.rockTint);
+    }
+    if (opts.waterfallColor !== undefined) {
+      waterfallMat.uniforms.uWaterColor.value.setHex(opts.waterfallColor);
+    }
+  }
+
   return {
     root,
     lanternLight,
@@ -1005,6 +1044,7 @@ export function buildTerrariumFlora(
     pondBedMesh,
     applySeason,
     applyGrowth,
+    applyOverrides,
     updatePlacedItems,
     dispose: () => {
       for (const d of disposables) d.dispose();

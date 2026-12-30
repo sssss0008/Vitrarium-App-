@@ -9,6 +9,7 @@ export interface CreaturesHandles {
   root: THREE.Group;
   update: (elapsed: number, dt: number, nightFactor: number, weatherWind: number, isRainOrSnow: boolean) => void;
   setBiomeColors: (colors: [number, number]) => void;
+  setKoiPalette: (palette: Array<{ body: number; accent: number }>) => void;
   dispose: () => void;
 }
 
@@ -154,6 +155,7 @@ export function buildCreatures(biome: BiomeConfig, seed: number): CreaturesHandl
   ];
 
   const koiList: KoiRig[] = [];
+  const koiMats: Array<{ body: THREE.MeshStandardMaterial; fin: THREE.MeshStandardMaterial }> = [];
   for (let i = 0; i < 3; i++) {
     const pal = koiPalettes[i % koiPalettes.length];
     const bodyMatK = track(
@@ -172,6 +174,7 @@ export function buildCreatures(biome: BiomeConfig, seed: number): CreaturesHandl
         side: THREE.DoubleSide,
       })
     );
+    koiMats.push({ body: bodyMatK, fin: finMatK });
 
     const group = new THREE.Group();
     const body = new THREE.Mesh(koiBodyGeo, bodyMatK);
@@ -267,10 +270,19 @@ export function buildCreatures(biome: BiomeConfig, seed: number): CreaturesHandl
     wingMatSecondary.emissive.setHex(colors[1]);
   }
 
+  function setKoiPalette(palette: Array<{ body: number; accent: number }>) {
+    for (let i = 0; i < koiMats.length; i++) {
+      const p = palette[i % palette.length];
+      koiMats[i].body.color.setHex(p.body);
+      koiMats[i].fin.color.setHex(p.accent);
+    }
+  }
+
   return {
     root,
     update,
     setBiomeColors,
+    setKoiPalette,
     dispose: () => {
       for (const d of disposables) d.dispose();
     },

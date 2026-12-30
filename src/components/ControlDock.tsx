@@ -25,6 +25,7 @@ import {
   Sprout,
   Flower2,
   Trash2,
+  Library,
 } from 'lucide-react';
 import {
   BIOME_CONFIGS,
@@ -53,6 +54,9 @@ interface ControlDockProps {
   onMistSpray: () => void;
   onCapturePhoto: () => void;
   onSelectCamera: (id: CameraPresetId) => void;
+  atlasOpen: boolean;
+  onToggleAtlas: () => void;
+  catalogCount: number;
   collapsed: boolean;
   onToggleCollapse: () => void;
 }
@@ -93,6 +97,9 @@ export const ControlDock: React.FC<ControlDockProps> = ({
   onMistSpray,
   onCapturePhoto,
   onSelectCamera,
+  atlasOpen,
+  onToggleAtlas,
+  catalogCount,
   collapsed,
   onToggleCollapse,
 }) => {
@@ -148,6 +155,18 @@ export const ControlDock: React.FC<ControlDockProps> = ({
 
       {/* Top-Right Compact Action Icons */}
       <div className="fixed top-5 right-6 z-20 flex items-center gap-1.5">
+        <button
+          type="button"
+          onClick={onToggleAtlas}
+          title={`Browse ${catalogCount.toLocaleString()} interactive features (A)`}
+          aria-expanded={atlasOpen}
+          className={`flex h-9 items-center gap-1.5 rounded-lg border px-2.5 text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
+            atlasOpen ? activeBtn : panelStyle
+          }`}
+        >
+          <Library className="h-3.5 w-3.5" />
+          <span>Atlas {catalogCount.toLocaleString()}</span>
+        </button>
         <button
           type="button"
           onClick={onMistSpray}

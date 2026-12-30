@@ -131,6 +131,7 @@ export class TerrariumEngine {
   // Smooth camera transition target
   private camTargetPos = new THREE.Vector3(0.0, 2.35, 11.4);
   private camTargetLook = new THREE.Vector3(0.0, 1.35, 0.0);
+  private camTargetFov = 36;
   private camTransitionActive = false;
 
   // Dynamic environmental state
@@ -380,12 +381,46 @@ export class TerrariumEngine {
       }
       this.flora.updatePlacedItems(next.placedItems);
     }
+
+    // Apply live PBR material, optical, water, creature, and camera overrides
+    const ov = next.overrides;
+    if (ov.glassTint !== undefined) this.vessel.glassRimMat.color.setHex(ov.glassTint);
+    if (ov.glassOpacity !== undefined) this.vessel.glassRimMat.opacity = ov.glassOpacity;
+    if (ov.metalColor !== undefined) this.vessel.brassMat.color.setHex(ov.metalColor);
+    if (ov.metalRoughness !== undefined) this.vessel.brassMat.roughness = ov.metalRoughness;
+    if (ov.pedestalColor !== undefined) this.vessel.walnutMat.color.setHex(ov.pedestalColor);
+    if (ov.pedestalRoughness !== undefined) this.vessel.walnutMat.roughness = ov.pedestalRoughness;
+    if (ov.tableColor !== undefined) this.vessel.tableMat.color.setHex(ov.tableColor);
+    if (ov.tableRoughness !== undefined) this.vessel.tableMat.roughness = ov.tableRoughness;
+    if (ov.tableMetalness !== undefined) this.vessel.tableMat.metalness = ov.tableMetalness;
+    if (ov.waterShallow !== undefined && ov.waterDeep !== undefined) {
+      this.atmosphere.setWaterColors(ov.waterShallow, ov.waterDeep);
+    }
+    if (ov.butterflyColors !== undefined) this.creatures.setBiomeColors(ov.butterflyColors);
+    if (ov.koiPalette !== undefined) this.creatures.setKoiPalette(ov.koiPalette);
+    if (ov.autoRotateSpeed !== undefined) this.controls.autoRotateSpeed = ov.autoRotateSpeed;
+    this.flora.applyOverrides({
+      foliageTint: ov.foliageTint,
+      flowerTint: ov.flowerTint,
+      mushroomCap: ov.mushroomCap,
+      mushroomGlow: ov.mushroomGlow,
+      rockTint: ov.rockTint,
+      waterfallColor: ov.waterfallColor,
+    });
   }
 
   public goToPreset(id: CameraPresetId): void {
     const preset = CAMERA_PRESETS.find((p) => p.id === id) || CAMERA_PRESETS[0];
     this.camTargetPos.set(...preset.position);
     this.camTargetLook.set(...preset.target);
+    this.camTargetFov = 36;
+    this.camTransitionActive = true;
+  }
+
+  public goToCamera(position: [number, number, number], target: [number, number, number], fov = 36): void {
+    this.camTargetPos.set(...position);
+    this.camTargetLook.set(...target);
+    this.camTargetFov = fov;
     this.camTransitionActive = true;
   }
 
@@ -461,6 +496,7 @@ export class TerrariumEngine {
     this.keyLight.position.copy(_sunDir);
     _sunDir.normalize();
 
+    const ov = this.state.overrides;
     this.keyLight.color.copy(_keyCol);
     this.keyLight.intensity = skyParams.keyInt * (1 - stormDarken) + this.lightningFlash * 2.4;
     this.hemiLight.color.copy(_hemiSky);
@@ -468,25 +504,28 @@ export class TerrariumEngine {
     this.hemiLight.intensity = skyParams.hemiInt * (1 - stormDarken * 0.45) + this.lightningFlash * 0.65;
     this.rimLight.color.copy(_rimCol);
     this.rimLight.intensity = skyParams.rimInt + this.lightningFlash * 1.4;
-    this.renderer.toneMappingExposure = skyParams.exposure;
+    this.renderer.toneMappingExposure = Math.max(0.75, Math.min(1.45, skyParams.exposure + (ov.exposureOffset ?? 0)));
 
     this.prevFogColor.lerp(_horizonCol, Math.min(1, dt * 4));
     this.fog.color.copy(this.prevFogColor);
-    const targetFog = 0.018 + (weatherMeta.fogDensity - 0.018) * intensity;
+    const targetFog = (0.018 + (weatherMeta.fogDensity - 0.018) * intensity) * (ov.fogMultiplier ?? 1.0);
     this.currentFogDensity = THREE.MathUtils.lerp(this.currentFogDensity, targetFog, Math.min(1, dt * 3));
     this.fog.density = this.currentFogDensity;
 
-    const tableMat = this.vessel.tableMesh.material as THREE.MeshStandardMaterial;
-    const tableShade = THREE.MathUtils.lerp(0.62, 0.96, dayFactor * (1 - stormDarken * 0.45));
-    tableMat.color.setRGB(tableShade * 0.92, tableShade * 0.97, tableShade * 1.03);
+    // Preserve user custom tabletop tint if chosen from the Stands catalog
+    if (ov.tableColor === undefined) {
+      const tableShade = THREE.MathUtils.lerp(0.62, 0.96, dayFactor * (1 - stormDarken * 0.45));
+      this.vessel.tableMat.color.setRGB(tableShade * 0.92, tableShade * 0.97, tableShade * 1.03);
+    }
 
     // Lantern & bioluminescent mushrooms glow softly at dusk/night
     const glowFactor = THREE.MathUtils.clamp(nightFactor + dawnDuskFactor * 0.65, 0, 1);
     const flicker = 0.92 + Math.sin(this.elapsed * 5.2) * 0.05 + Math.sin(this.elapsed * 13.7) * 0.03;
     this.flora.lanternLight.intensity = glowFactor * 2.35 * flicker;
     this.flora.lanternFilamentMat.emissiveIntensity = 0.14 + glowFactor * 2.4 * flicker;
-    this.flora.mushroomGlowMat.emissiveIntensity = 0.08 + glowFactor * biomeCfg.biolumStrength * 1.45;
-    this.flora.waterfallMat.uniforms.uTime.value = this.elapsed;
+    const glowBoost = ov.bloomGlowBoost ?? 1.0;
+    this.flora.mushroomGlowMat.emissiveIntensity = 0.08 + glowFactor * biomeCfg.biolumStrength * 1.45 * glowBoost;
+    this.flora.waterfallMat.uniforms.uTime.value = this.elapsed * (ov.waterfallSpeed ?? 1.0);
 
     // Lift glass vessel dome smoothly
     const targetDomeY = this.state.domeLifted ? 2.45 : 0.0;
@@ -495,7 +534,7 @@ export class TerrariumEngine {
 
     // Dynamic condensation + sliding droplet streaks + interactive mist spray boost
     this.sprayHumidityBoost = Math.max(0, this.sprayHumidityBoost - dt * 0.09);
-    const rawCond = (this.state.domeLifted ? 0.0 : weatherMeta.condensation * intensity + this.sprayHumidityBoost) * 0.72;
+    const rawCond = (this.state.domeLifted ? 0.0 : weatherMeta.condensation * intensity + this.sprayHumidityBoost + (ov.condensationBoost ?? 0)) * 0.72;
     this.currentCondensation = THREE.MathUtils.damp(this.currentCondensation, Math.min(0.84, rawCond), 2.4, dt);
     this.vessel.condensationMat.opacity = this.currentCondensation;
     if (weather === 'rain' || weather === 'storm' || this.sprayHumidityBoost > 0.15) {
@@ -515,7 +554,7 @@ export class TerrariumEngine {
     }
 
     // Wind-driven botanical sway
-    const windAmt = weatherMeta.windStrength * (0.45 + intensity * 0.75);
+    const windAmt = weatherMeta.windStrength * (0.45 + intensity * 0.75) * (ov.windMultiplier ?? 1.0);
     const windFreq = weather === 'storm' ? 3.4 : weather === 'rain' ? 2.1 : 1.15;
     for (const fg of this.flora.foliageGroups) {
       fg.group.rotation.x = fg.baseRotX + Math.cos(this.elapsed * windFreq * 0.74 + fg.phase * 1.3) * fg.amp * windAmt * 0.65;
@@ -610,9 +649,14 @@ export class TerrariumEngine {
       this.controls.target.x = THREE.MathUtils.damp(this.controls.target.x, this.camTargetLook.x, 4.8, dt);
       this.controls.target.y = THREE.MathUtils.damp(this.controls.target.y, this.camTargetLook.y, 4.8, dt);
       this.controls.target.z = THREE.MathUtils.damp(this.controls.target.z, this.camTargetLook.z, 4.8, dt);
+      if (Math.abs(this.camera.fov - this.camTargetFov) > 0.08) {
+        this.camera.fov = THREE.MathUtils.damp(this.camera.fov, this.camTargetFov, 4.8, dt);
+        this.camera.updateProjectionMatrix();
+      }
       if (
         this.camera.position.distanceTo(this.camTargetPos) < 0.03 &&
-        this.controls.target.distanceTo(this.camTargetLook) < 0.03
+        this.controls.target.distanceTo(this.camTargetLook) < 0.03 &&
+        Math.abs(this.camera.fov - this.camTargetFov) <= 0.08
       ) {
         this.camTransitionActive = false;
       }

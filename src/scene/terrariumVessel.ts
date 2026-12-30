@@ -59,6 +59,9 @@ export interface TerrariumVesselHandles {
   condensationMat: THREE.MeshStandardMaterial;
   frostMat: THREE.MeshStandardMaterial;
   glassRimMat: THREE.MeshPhysicalMaterial;
+  brassMat: THREE.MeshPhysicalMaterial;
+  walnutMat: THREE.MeshStandardMaterial;
+  tableMat: THREE.MeshStandardMaterial;
   strataHitMesh: THREE.Mesh;
   rebuildTerrain: (seed: number, soilTint: number) => void;
   setVesselStyle: (style: VesselStyle) => void;
@@ -686,6 +689,9 @@ export function buildTerrariumVessel(
     condensationMat,
     frostMat,
     glassRimMat,
+    brassMat,
+    walnutMat,
+    tableMat,
     strataHitMesh,
     rebuildTerrain,
     setVesselStyle,

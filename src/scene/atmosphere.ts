@@ -11,6 +11,7 @@ export interface AtmosphereHandles {
   pondMesh: THREE.Mesh;
   triggerRipple: (uvX: number, uvY: number) => void;
   triggerMistBurst: () => void;
+  setWaterColors: (shallow: number, deep: number) => void;
   update: (
     elapsed: number,
     dt: number,
@@ -548,11 +549,17 @@ export function buildAtmosphere(textures: TerrariumTexturePack): AtmosphereHandl
     }
   }
 
+  function setWaterColors(shallow: number, deep: number) {
+    pondMat.uniforms.uShallowColor.value.setHex(shallow);
+    pondMat.uniforms.uDeepColor.value.setHex(deep);
+  }
+
   return {
     skyMesh,
     pondMesh,
     triggerRipple,
     triggerMistBurst,
+    setWaterColors,
     update,
     dispose: () => {
       for (const d of disposables) d.dispose();

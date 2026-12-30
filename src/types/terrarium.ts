@@ -19,6 +19,36 @@ export interface PlacedItem {
   rotationY: number;
 }
 
+export interface VisualOverrides {
+  glassTint?: number;
+  glassOpacity?: number;
+  metalColor?: number;
+  metalRoughness?: number;
+  pedestalColor?: number;
+  pedestalRoughness?: number;
+  tableColor?: number;
+  tableRoughness?: number;
+  tableMetalness?: number;
+  waterShallow?: number;
+  waterDeep?: number;
+  waterfallSpeed?: number;
+  waterfallColor?: number;
+  foliageTint?: number;
+  flowerTint?: number;
+  mushroomCap?: number;
+  mushroomGlow?: number;
+  rockTint?: number;
+  butterflyColors?: [number, number];
+  koiPalette?: Array<{ body: number; accent: number }>;
+  windMultiplier?: number;
+  fogMultiplier?: number;
+  exposureOffset?: number;
+  fov?: number;
+  autoRotateSpeed?: number;
+  bloomGlowBoost?: number;
+  condensationBoost?: number;
+}
+
 export interface TerrariumState {
   timeOfDay: number; // 0 to 24 hours
   autoCycle: boolean;
@@ -36,6 +66,7 @@ export interface TerrariumState {
   audioEnabled: boolean;
   placeMode: PlaceableKind;
   placedItems: PlacedItem[];
+  overrides: VisualOverrides;
 }
 
 export interface BiomeConfig {
