@@ -1,0 +1,6 @@
+{
+  "name": "Vitrarium",
+  "description": "An interactive 3D glass terrarium featuring procedural flora, dynamic day/night lighting, and atmospheric weather controls.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
